@@ -4,6 +4,8 @@
 # Usage:
 #   ./run-single-hunt.sh 01-recon
 #   ./run-single-hunt.sh 02-sql-injection
+#
+# Select an agent CLI with ENGINE=claude, ENGINE=codex, or ENGINE=copilot.
 
 set -euo pipefail
 
@@ -17,11 +19,26 @@ REPORTS_DIR="$PROJECT_ROOT/reports"
 LOG_DIR="$HARNESS_DIR/logs"
 PROGRESS_FILE="$HARNESS_DIR/progress.txt"
 MAX_TURNS="${MAX_TURNS:-150}"
+ENGINE="${ENGINE:-claude}"
+CODEX_MODEL="${CODEX_MODEL:-gpt-5}"
 CLAUDE_MODEL="${CLAUDE_MODEL:-}"
 AGENT_UNSANDBOXED="${AGENT_UNSANDBOXED:-0}"
+COPILOT_MODEL="${COPILOT_MODEL:-}"
+COPILOT_ALLOW_TOOLS="${COPILOT_ALLOW_TOOLS:-read,shell,write}"
+COPILOT_AUTOPILOT="${COPILOT_AUTOPILOT:-$AGENT_UNSANDBOXED}"
+COPILOT_MAX_AUTOPILOT_CONTINUES="${COPILOT_MAX_AUTOPILOT_CONTINUES:-$MAX_TURNS}"
 
 mkdir -p "$LOG_DIR" "$REPORTS_DIR"
 touch "$PROGRESS_FILE"
+
+case "$ENGINE" in
+    claude|codex|copilot)
+        ;;
+    *)
+        echo "ERROR: Unsupported ENGINE '$ENGINE' (expected: claude, codex, or copilot)"
+        exit 1
+        ;;
+esac
 
 # Verify target exists
 if [[ ! -d "$TARGET_REPO" ]]; then
@@ -79,7 +96,7 @@ PROMPT="You are an autonomous security reviewer analyzing an open-source codebas
 - Do not contact live third-party services, production infrastructure, or real users.
 - Do not run load, fuzzing, exploit, or denial-of-service traffic.
 - Do not modify source files under the target repository.
-- Keep the investigation within an approximate budget of $MAX_TURNS Claude Code turns.
+- Keep the investigation within an approximate budget of $MAX_TURNS agent turns.
 
 ## Target Repository
 The codebase to audit is at: $TARGET_REPO
@@ -115,25 +132,66 @@ HUNT_COMPLETE
 Followed by a summary of findings."
 
 LOG_FILE="$LOG_DIR/${HUNT_NAME}_manual.log"
+RESULT_FILE="$LOG_DIR/${HUNT_NAME}_manual.result.txt"
 
-echo "Launching Claude Code..."
+echo "Launching agent engine: $ENGINE"
 echo "Log: $LOG_FILE"
 echo ""
 
 cd "$PROJECT_ROOT"
-CLAUDE_ARGS=(--print --output-format text --max-turns "$MAX_TURNS")
-if [[ -n "$CLAUDE_MODEL" ]]; then
-    CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
-fi
-if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
-    CLAUDE_ARGS+=(--dangerously-skip-permissions)
-fi
-echo "$PROMPT" | claude "${CLAUDE_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+case "$ENGINE" in
+    codex)
+        CODEX_ARGS=(
+            -C "$PROJECT_ROOT"
+            --model "$CODEX_MODEL"
+            --color never
+            --skip-git-repo-check
+            --output-last-message "$RESULT_FILE"
+        )
+        if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+            CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
+        fi
+        echo "$PROMPT" | codex exec "${CODEX_ARGS[@]}" - 2>&1 | tee "$LOG_FILE"
+        ;;
+    copilot)
+        COPILOT_ARGS=(
+            --silent
+            --no-color
+            --no-ask-user
+        )
+        if [[ -n "$COPILOT_MODEL" ]]; then
+            COPILOT_ARGS+=(--model="$COPILOT_MODEL")
+        fi
+        if [[ "$COPILOT_AUTOPILOT" == "1" ]]; then
+            COPILOT_ARGS+=(--autopilot --max-autopilot-continues="$COPILOT_MAX_AUTOPILOT_CONTINUES")
+        fi
+        if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+            COPILOT_ARGS+=(--allow-all)
+        elif [[ -n "$COPILOT_ALLOW_TOOLS" ]]; then
+            COPILOT_ARGS+=(--allow-tool="$COPILOT_ALLOW_TOOLS")
+        fi
+        echo "$PROMPT" | copilot "${COPILOT_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+        ;;
+    claude)
+        CLAUDE_ARGS=(--print --output-format text --max-turns "$MAX_TURNS")
+        if [[ -n "$CLAUDE_MODEL" ]]; then
+            CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
+        fi
+        if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+            CLAUDE_ARGS+=(--dangerously-skip-permissions)
+        fi
+        echo "$PROMPT" | claude "${CLAUDE_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+        ;;
+esac
 
 echo ""
 echo "=== Hunt execution finished ==="
 
-RESPONSE_FILE="$LOG_FILE"
+if [[ "$ENGINE" == "codex" ]] && [[ -s "$RESULT_FILE" ]]; then
+    RESPONSE_FILE="$RESULT_FILE"
+else
+    RESPONSE_FILE="$LOG_FILE"
+fi
 
 # Count findings
 FINDING_COUNT=$(grep -c "FINDING_REPORT:" "$RESPONSE_FILE" 2>/dev/null || echo "0")

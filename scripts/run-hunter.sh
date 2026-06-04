@@ -4,7 +4,7 @@
 # Each hunter agent:
 #   1. Picks the next available hunt (respecting dependencies)
 #   2. Claims it atomically (mkdir-based lock)
-#   3. Spawns a FRESH Claude Code instance focused on that vulnerability class
+#   3. Spawns a fresh agent CLI instance focused on that vulnerability class
 #   4. Writes findings to reports/ directory
 #   5. Marks hunt complete, appends learnings, loops
 #
@@ -31,13 +31,18 @@ PROGRESS_FILE="$HARNESS_DIR/progress.txt"
 MAX_TURNS="${MAX_TURNS:-300}"
 WAIT_INTERVAL="${WAIT_INTERVAL:-10}"
 MAX_EMPTY_WAITS="${MAX_EMPTY_WAITS:-360}"
-# ENGINE: "claude" (default) or "codex"
+# ENGINE: "claude" (default), "codex", or "copilot"
 ENGINE="${ENGINE:-claude}"
-# Override model selection with CODEX_MODEL or CLAUDE_MODEL.
+# Override model selection with CODEX_MODEL, CLAUDE_MODEL, or COPILOT_MODEL.
 CODEX_MODEL="${CODEX_MODEL:-gpt-5}"
 CLAUDE_MODEL="${CLAUDE_MODEL:-}"
+COPILOT_MODEL="${COPILOT_MODEL:-}"
 # Set AGENT_UNSANDBOXED=1 to pass each CLI's non-interactive permission bypass flag.
 AGENT_UNSANDBOXED="${AGENT_UNSANDBOXED:-0}"
+# Copilot CLI needs explicit non-interactive permissions. Override when needed.
+COPILOT_ALLOW_TOOLS="${COPILOT_ALLOW_TOOLS:-read,shell,write}"
+COPILOT_AUTOPILOT="${COPILOT_AUTOPILOT:-$AGENT_UNSANDBOXED}"
+COPILOT_MAX_AUTOPILOT_CONTINUES="${COPILOT_MAX_AUTOPILOT_CONTINUES:-$MAX_TURNS}"
 # ---------------------
 
 mkdir -p "$LOG_DIR" "$LOCK_DIR" "$REPORTS_DIR"
@@ -203,7 +208,7 @@ get_next_finding_number() {
     printf "%03d" $((count + 1))
 }
 
-# Build the prompt for Claude Code
+# Build the prompt for the selected agent CLI
 build_prompt() {
     local hunt_file="$1"
     local hunt_content="$(cat "$hunt_file")"
@@ -312,6 +317,15 @@ log "Harness dir: $HARNESS_DIR"
 log "Target repo: $TARGET_REPO"
 log "Reports dir: $REPORTS_DIR"
 
+case "$ENGINE" in
+    claude|codex|copilot)
+        ;;
+    *)
+        log "ERROR: Unsupported ENGINE '$ENGINE' (expected: claude, codex, or copilot)"
+        exit 1
+        ;;
+esac
+
 # Verify target repo exists
 if [[ ! -d "$TARGET_REPO" ]]; then
     log "ERROR: Target repository not found at $TARGET_REPO"
@@ -368,37 +382,65 @@ while true; do
 
     set +e
     cd "$PROJECT_ROOT"
-    if [[ "$ENGINE" == "codex" ]]; then
-        log "Codex (model=$CODEX_MODEL)"
-        CODEX_ARGS=(
-            -C "$PROJECT_ROOT"
-            --model "$CODEX_MODEL"
-            --color never
-            --skip-git-repo-check
-            --output-last-message "$RESULT_FILE"
-        )
-        if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
-            CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
-        fi
-        echo "$PROMPT" | codex exec "${CODEX_ARGS[@]}" - 2>&1 | tee "$LOG_FILE"
-        EXIT_CODE=${PIPESTATUS[1]}
-    else
-        CLAUDE_ARGS=(
-            --print
-            --verbose
-            --output-format stream-json
-            --disallowedTools Agent
-            --max-turns "$MAX_TURNS"
-        )
-        if [[ -n "$CLAUDE_MODEL" ]]; then
-            CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
-        fi
-        if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
-            CLAUDE_ARGS+=(--dangerously-skip-permissions)
-        fi
-        echo "$PROMPT" | claude "${CLAUDE_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
-        EXIT_CODE=${PIPESTATUS[1]}
-    fi
+    case "$ENGINE" in
+        codex)
+            log "Codex (model=$CODEX_MODEL)"
+            CODEX_ARGS=(
+                -C "$PROJECT_ROOT"
+                --model "$CODEX_MODEL"
+                --color never
+                --skip-git-repo-check
+                --output-last-message "$RESULT_FILE"
+            )
+            if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+                CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
+            fi
+            echo "$PROMPT" | codex exec "${CODEX_ARGS[@]}" - 2>&1 | tee "$LOG_FILE"
+            EXIT_CODE=${PIPESTATUS[1]}
+            ;;
+        copilot)
+            if [[ -n "$COPILOT_MODEL" ]]; then
+                log "Copilot CLI (model=$COPILOT_MODEL)"
+            else
+                log "Copilot CLI (model=cli-default)"
+            fi
+            COPILOT_ARGS=(
+                --silent
+                --no-color
+                --no-ask-user
+            )
+            if [[ -n "$COPILOT_MODEL" ]]; then
+                COPILOT_ARGS+=(--model="$COPILOT_MODEL")
+            fi
+            if [[ "$COPILOT_AUTOPILOT" == "1" ]]; then
+                COPILOT_ARGS+=(--autopilot --max-autopilot-continues="$COPILOT_MAX_AUTOPILOT_CONTINUES")
+            fi
+            if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+                COPILOT_ARGS+=(--allow-all)
+            elif [[ -n "$COPILOT_ALLOW_TOOLS" ]]; then
+                COPILOT_ARGS+=(--allow-tool="$COPILOT_ALLOW_TOOLS")
+            fi
+            echo "$PROMPT" | copilot "${COPILOT_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+            EXIT_CODE=${PIPESTATUS[1]}
+            ;;
+        claude)
+            CLAUDE_ARGS=(
+                --print
+                --verbose
+                --output-format stream-json
+                --disallowedTools Agent
+                --max-turns "$MAX_TURNS"
+            )
+            if [[ -n "$CLAUDE_MODEL" ]]; then
+                CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
+            fi
+            if [[ "$AGENT_UNSANDBOXED" == "1" ]]; then
+                CLAUDE_ARGS+=(--dangerously-skip-permissions)
+            fi
+            echo "$PROMPT" | claude "${CLAUDE_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+            EXIT_CODE=${PIPESTATUS[1]}
+            ;;
+    esac
     set -e
 
     if [[ "$ENGINE" == "codex" ]] && [[ -s "$RESULT_FILE" ]]; then

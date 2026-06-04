@@ -11,6 +11,7 @@ It intentionally does not include prior findings, walkthroughs, exploit packages
 - One supported agent CLI:
   - `claude`
   - `codex`
+  - `copilot`
 - Optional: Semgrep, language-specific build tools for the target under review
 
 ## Quick Start
@@ -41,7 +42,17 @@ export CODEX_MODEL=gpt-5
 # or
 export ENGINE=claude
 export CLAUDE_MODEL=sonnet
+
+# or
+export ENGINE=copilot
+export COPILOT_MODEL=auto
 ```
+
+Copilot CLI runs in scripted mode with `--no-ask-user` and default tool
+permissions of `read,shell,write`. To customize those permissions, set
+`COPILOT_ALLOW_TOOLS`. For fully autonomous Copilot autopilot mode with all
+permissions, set `AGENT_UNSANDBOXED=1`; you can also set
+`COPILOT_AUTOPILOT=1` and `COPILOT_MAX_AUTOPILOT_CONTINUES=<n>` explicitly.
 
 ## Layout
 
@@ -56,4 +67,3 @@ target/            cloned or linked target repository, ignored by Git
 ## Public-Safe Scope
 
 This repository is source-only. It does not contain target-specific reports, old run artifacts, live service validators, or proof packages. Generated artifacts stay ignored so a public publish starts clean.
-
