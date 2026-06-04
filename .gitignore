@@ -1,0 +1,42 @@
+# Local target checkout
+/target/
+
+# Generated review output
+/reports/*
+!/reports/.gitkeep
+!/reports/context/
+/reports/context/*
+!/reports/context/.gitkeep
+
+# Runtime state
+/logs/
+/progress.txt
+/.hunter-pids
+/.repeat-pid
+/.validate-state
+/.validator-pids
+/.validator-runner-pid
+/.validator-supervisor.pid
+
+# Queue state generated at runtime
+/hunts/backlog/*.md
+/hunts/in_progress/*.md
+/hunts/completed/*.md
+/hunts/blocked/*.md
+/hunts/.locks/
+!/hunts/backlog/.gitkeep
+!/hunts/in_progress/.gitkeep
+!/hunts/completed/.gitkeep
+!/hunts/blocked/.gitkeep
+
+# Build/dependency/cache artifacts
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+.cache/
+.tmp/
+*.log
+*.out
+*.result.txt
+
