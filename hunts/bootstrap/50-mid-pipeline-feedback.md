@@ -21,5 +21,4 @@ Checkpoint the review queue, reduce duplicates, and rebalance stale or low-signa
 - `reports/PRIOR_COVERAGE.md`
 
 ## Completion Protocol
-Output `HUNT_COMPLETE` with queue changes and dedup decisions.
-
+Output `HUNT_COMPLETE` with queue changes, dedup decisions, and remaining high-value performance areas.

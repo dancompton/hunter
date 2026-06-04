@@ -1,10 +1,8 @@
 # HUNT-<NNN>: <Title>
 
-## Severity
-<Critical|High|Medium|Low|Info>
+## Severity: <Critical|High|Medium|Low|Info>
 
-## Vulnerability Class
-<Trust Boundary Violation, State Machine Bug, Authorization Bug, Parser Confusion, etc.>
+## Optimization Class: <N+1 Query, Missing Index, Allocation Pressure, Lock Contention, Goroutine Leak, I/O Chattiness, Inefficient SQL, Serialization Overhead, Algorithmic Complexity, Cache Inefficiency, etc.>
 
 ## Affected Project
 - **Repo:** `<org>/<repo or local name>`
@@ -14,29 +12,28 @@
 ## Summary
 <Short description of the issue and root cause.>
 
-## Why This Is Unique
-<Explain why this requires source-level reasoning or target-specific context.>
+## Why This Is Actionable
+<Explain why this is expected to affect realistic workloads and why the proposed optimization is safe enough to consider.>
 
 ## Source Trace
 ```text
-Input/state:
-  -> function or transition
-  -> validation or missing check
-  -> sink/invariant violation
+Hot path/workload:
+  -> caller or loop
+  -> expensive query/allocation/lock/serialization/algorithm
+  -> repeated or amplified cost
 ```
 
-## Local Reproduction Notes
-<Minimal local-only steps, test idea, or pseudocode. Do not include live-service instructions or weaponized payloads.>
+## Performance Test / Proof
+<Targeted local benchmark, `go test -bench` command, `benchstat` summary, pprof observation, or Postgres `EXPLAIN`/query-plan evidence. Prefer target-code performance tests over containerized examples.>
 
-## Impact
-<What an attacker could gain in realistic default or common deployments.>
+## Expected Improvement
+<Expected reduction in latency, allocations, query count, CPU, memory, lock wait, I/O, or database load. Include confidence and measurement caveats.>
 
 ## Assumptions
-<Required configuration, privilege level, feature flags, or environmental constraints.>
+<Required workload shape, data volume, schema/index state, feature flags, or deployment constraints.>
 
 ## Recommended Fix
-<Concrete remediation guidance.>
+<Concrete remediation guidance and any compatibility, correctness, or migration risks.>
 
 ## References
-- CWE-XXX: <description>
-
+- <Go benchmark, pprof, Postgres, or project documentation reference when useful>

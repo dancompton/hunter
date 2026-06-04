@@ -3,7 +3,7 @@
 #
 # Usage:
 #   ./run-single-hunt.sh 01-recon
-#   ./run-single-hunt.sh 02-sql-injection
+#   ./run-single-hunt.sh 02-performance-archaeology
 #
 # Select an agent CLI with ENGINE=claude, ENGINE=codex, or ENGINE=copilot.
 
@@ -88,14 +88,14 @@ if ls "$REPORTS_DIR"/HUNT-*.md >/dev/null 2>&1; then
 fi
 
 # Build prompt
-PROMPT="You are an autonomous security reviewer analyzing an open-source codebase.
+PROMPT="You are an autonomous performance reviewer analyzing an open-source Go codebase, with special attention to Postgres-backed data paths.
 
 ## Rules of Engagement
 - Work only on repositories the operator is authorized to review.
-- Use static source analysis and local build/test commands only.
-- Do not contact live third-party services, production infrastructure, or real users.
-- Do not run load, fuzzing, exploit, or denial-of-service traffic.
-- Do not modify source files under the target repository.
+- Use static source analysis, local build/test commands, targeted local benchmarks, local profiling, and local query-plan inspection only.
+- Do not contact live third-party services, production infrastructure, shared databases, or real users.
+- Do not run uncontrolled load tests or benchmarks against remote services.
+- Do not leave source modifications under the target repository. If an in-package Go benchmark is necessary, create the smallest temporary \`_test.go\`, run the targeted benchmark, remove the file, and include the benchmark source or patch in the report.
 - Keep the investigation within an approximate budget of $MAX_TURNS agent turns.
 
 ## Target Repository
@@ -118,12 +118,16 @@ $HUNT_CONTENT
 1. Read your hunt assignment carefully.
 2. Check what context is available: run \`ls $REPORTS_DIR/\` and \`ls $REPORTS_DIR/context/\`. Read whatever is relevant to your hunt before starting.
 3. Check existing reports to avoid duplicating findings.
-4. Prioritize findings that require REASONING about the system -- not just pattern matching.
+4. Prioritize findings that require performance reasoning about the system -- not just pattern matching.
    Ask: could a grep find this? If yes, someone else already reported it.
-5. For EACH finding, write a separate report file to $REPORTS_DIR/HUNT-<NNN>-<slug>.md
+5. For EACH performance finding or optimization opportunity, write a separate report file to $REPORTS_DIR/HUNT-<NNN>-<slug>.md
 6. Quality over quantity. Unique findings over common ones.
-7. Include minimal local reproduction notes only. Do not write weaponized PoCs or live-service instructions.
+7. Include a local performance test, benchmark command, pprof observation, query-plan evidence, or a concrete benchmark patch. Prefer target-code performance tests over containerized toy examples.
 8. Append reusable observations to $REPORTS_DIR/context/notes.md when they can guide later hunts.
+
+## Finding Report Protocol
+For each optimization found, write the report file, then output:
+FINDING_REPORT: <filename> -- <severity> -- <one-line description>
 
 ## Completion Protocol
 When done, output:

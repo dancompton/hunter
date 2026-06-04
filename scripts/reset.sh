@@ -7,14 +7,13 @@ PROJECT_ROOT="$HARNESS_DIR"
 HUNTS_DIR="$HARNESS_DIR/hunts"
 BOOTSTRAP_SOURCE_DIR="$HUNTS_DIR/bootstrap"
 BOOTSTRAP_HUNTS=(
-    "00-routes-and-schema.md"
-    "01-static-analysis-and-deps.md"
-    "02-git-archaeology.md"
-    "03-threat-model-and-hunt-generation.md"
-    "04-security-patch-archaeology.md"
-    "05-creative-hunt-generation.md"
+    "00-codebase-and-schema.md"
+    "01-go-postgres-static-analysis.md"
+    "02-performance-archaeology.md"
+    "03-performance-playbook-and-hunt-generation.md"
+    "04-performance-patch-archaeology.md"
+    "05-optimization-hunt-generation.md"
     "50-mid-pipeline-feedback.md"
-    "90-feedback-amplification.md"
     "99-final-report.md"
 )
 
@@ -59,8 +58,8 @@ if [[ -f "$NOTES_FILE" ]]; then
     cat > "$NOTES_FILE" <<'HEADER'
 # Review Notes
 
-Agents may append concise, source-backed observations that help later hunts avoid
-duplicate work.
+Agents may append concise, source-backed performance observations that help
+later hunts avoid duplicate work.
 
 HEADER
     echo "  Reset shared notes"

@@ -1,7 +1,7 @@
 #!/bin/bash
-# run-parallel-hunt.sh -- Launch multiple bug bounty hunter agents in parallel
+# run-parallel-hunt.sh -- Launch multiple performance reviewer agents in parallel
 #
-# Each hunter runs in a loop picking up vulnerability hunts autonomously.
+# Each hunter runs in a loop picking up optimization hunts autonomously.
 # Coordination is via filesystem locks (mkdir-based).
 # Cross-agent memory via progress.txt.
 #
@@ -36,7 +36,7 @@ if [[ ! -d "$TARGET_REPO" ]]; then
 fi
 
 echo "================================================================"
-echo "  Bug Bounty Hunter -- Launching $NUM_HUNTERS Parallel Agents"
+echo "  Performance Hunter -- Launching $NUM_HUNTERS Parallel Agents"
 echo "================================================================"
 echo "  Target:        $TARGET_REPO"
 echo "  Reports:       $PROJECT_ROOT/reports/"
@@ -47,9 +47,9 @@ echo "  Memory:        progress.txt (cross-agent)"
 echo "================================================================"
 echo ""
 echo "  Hunt phases:"
-echo "    Phase 0: Cartography -- routes, dependencies, and history"
-echo "    Phase 1: Planning -- threat model and scoped hunt generation"
-echo "    Phase 2: Review -- targeted source analysis"
+echo "    Phase 0: Cartography -- Go packages, dependencies, schema, and history"
+echo "    Phase 1: Planning -- performance playbook and scoped hunt generation"
+echo "    Phase 2: Review -- targeted source analysis and local performance proofs"
 echo "    Phase 3: Feedback -- deduplication and queue rebalancing"
 echo "    Phase 4: Report -- consolidated findings"
 echo "================================================================"

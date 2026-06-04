@@ -2,7 +2,7 @@
 # consolidate-reports.sh -- Merge, deduplicate, and summarize all findings
 #
 # Produces a consolidated report at reports/FINAL-REPORT.md
-# with findings sorted by severity and deduplicated.
+# with performance findings sorted by impact severity and deduplicated.
 #
 # Usage:
 #   ./consolidate-reports.sh
@@ -23,7 +23,7 @@ fi
 echo "Consolidating reports from $REPORTS_DIR..."
 echo ""
 
-# Count findings by severity
+# Count findings by performance impact severity
 TOTAL=$(find "$REPORTS_DIR" -name "HUNT-*.md" 2>/dev/null | wc -l)
 CRITICAL=$( (grep -rl "## Severity: Critical" "$REPORTS_DIR"/HUNT-*.md 2>/dev/null || true) | wc -l )
 HIGH=$( (grep -rl "## Severity: High" "$REPORTS_DIR"/HUNT-*.md 2>/dev/null || true) | wc -l )
@@ -33,15 +33,15 @@ INFO=$( (grep -rl "## Severity: Info" "$REPORTS_DIR"/HUNT-*.md 2>/dev/null || tr
 
 # Build the final report
 cat > "$FINAL_REPORT" <<HEADER
-# Bug Bounty Report -- Consolidated Findings
+# Performance Optimization Report -- Consolidated Findings
 
 **Generated:** $(date '+%Y-%m-%d %H:%M:%S')
 **Target:** $(basename "$(readlink -f "$PROJECT_ROOT/target" 2>/dev/null || echo "$PROJECT_ROOT/target")")
 
 ## Executive Summary
 
-| Severity | Count |
-|----------|-------|
+| Performance Impact | Count |
+|--------------------|-------|
 | Critical | $CRITICAL |
 | High     | $HIGH |
 | Medium   | $MEDIUM |
@@ -53,7 +53,7 @@ cat > "$FINAL_REPORT" <<HEADER
 
 HEADER
 
-# Add findings sorted by severity
+# Add findings sorted by performance impact severity
 for severity in Critical High Medium Low Info; do
     files=$(grep -rl "## Severity: $severity" "$REPORTS_DIR"/HUNT-*.md 2>/dev/null || true)
     if [[ -n "$files" ]]; then
@@ -61,10 +61,12 @@ for severity in Critical High Medium Low Info; do
         echo "" >> "$FINAL_REPORT"
         for f in $files; do
             TITLE=$(head -1 "$f" | sed 's/^# //')
-            VULN_CLASS=$(grep "^## Vulnerability Class" "$f" -A 1 | tail -1 | xargs)
-            LOCATION=$(grep "^\- \*\*File:\*\*" "$f" | head -1 | sed 's/- \*\*File:\*\* //' | xargs)
+            OPT_CLASS=$(grep "^## Optimization Class:" "$f" | head -1 | sed 's/^## Optimization Class: //' | xargs)
+            [[ -z "$OPT_CLASS" ]] && OPT_CLASS="Unclassified"
+            LOCATION=$(grep "^\- \*\*Files:\*\*" "$f" | head -1 | sed 's/- \*\*Files:\*\* //' | xargs)
+            [[ -z "$LOCATION" ]] && LOCATION=$(grep "^\- \*\*File:\*\*" "$f" | head -1 | sed 's/- \*\*File:\*\* //' | xargs)
             BASENAME=$(basename "$f")
-            echo "- **$TITLE** ($VULN_CLASS) -- \`$LOCATION\` -- [$BASENAME]($BASENAME)" >> "$FINAL_REPORT"
+            echo "- **$TITLE** ($OPT_CLASS) -- \`$LOCATION\` -- [$BASENAME]($BASENAME)" >> "$FINAL_REPORT"
         done
         echo "" >> "$FINAL_REPORT"
     fi
@@ -87,21 +89,21 @@ for severity in Critical High Medium Low Info; do
     done
 done
 
-# Include recon summary at the end
-if [[ -f "$REPORTS_DIR/RECON-summary.md" ]]; then
+# Include performance playbook at the end when available
+if [[ -f "$REPORTS_DIR/TARGET_PERFORMANCE_PLAYBOOK.md" ]]; then
     echo "" >> "$FINAL_REPORT"
     echo "---" >> "$FINAL_REPORT"
     echo "" >> "$FINAL_REPORT"
-    echo "## Appendix: Reconnaissance Summary" >> "$FINAL_REPORT"
+    echo "## Appendix: Target Performance Playbook" >> "$FINAL_REPORT"
     echo "" >> "$FINAL_REPORT"
-    cat "$REPORTS_DIR/RECON-summary.md" >> "$FINAL_REPORT"
+    cat "$REPORTS_DIR/TARGET_PERFORMANCE_PLAYBOOK.md" >> "$FINAL_REPORT"
 fi
 
 echo "================================================================"
 echo "  Consolidated Report"
 echo "================================================================"
 echo ""
-echo "  Total findings: $TOTAL"
+echo "  Total performance findings: $TOTAL"
 echo "    Critical: $CRITICAL"
 echo "    High:     $HIGH"
 echo "    Medium:   $MEDIUM"

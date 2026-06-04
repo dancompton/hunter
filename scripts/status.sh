@@ -8,7 +8,7 @@ PROJECT_ROOT="$HARNESS_DIR"
 REPORTS_DIR="$PROJECT_ROOT/reports"
 
 echo "================================================================"
-echo "  Bug Bounty Hunter -- Status Dashboard"
+echo "  Performance Hunter -- Status Dashboard"
 echo "================================================================"
 echo ""
 
@@ -46,7 +46,7 @@ if [[ $REPORT_COUNT -gt 0 ]]; then
     INFO=$( (grep -l "## Severity: Info" "$REPORTS_DIR"/HUNT-*.md 2>/dev/null || true) | wc -l )
 
     echo ""
-    echo "  By Severity:"
+    echo "  By Performance Impact:"
     [[ $CRITICAL -gt 0 ]] && echo "    Critical: $CRITICAL  !!!"
     [[ $HIGH -gt 0 ]]     && echo "    High:     $HIGH"
     [[ $MEDIUM -gt 0 ]]   && echo "    Medium:   $MEDIUM"
@@ -64,13 +64,16 @@ if [[ $REPORT_COUNT -gt 0 ]]; then
     done
 fi
 
-# Recon summary
-if [[ -f "$REPORTS_DIR/RECON-summary.md" ]]; then
+# Performance map summary
+if [[ -f "$REPORTS_DIR/TARGET_PERFORMANCE_PLAYBOOK.md" ]]; then
     echo ""
-    echo "  Recon: COMPLETE (see reports/RECON-summary.md)"
+    echo "  Performance playbook: COMPLETE (see reports/TARGET_PERFORMANCE_PLAYBOOK.md)"
+elif [[ -f "$REPORTS_DIR/codebase_map.txt" ]]; then
+    echo ""
+    echo "  Performance map: PARTIAL (see reports/codebase_map.txt)"
 else
     echo ""
-    echo "  Recon: PENDING"
+    echo "  Performance map: PENDING"
 fi
 echo ""
 

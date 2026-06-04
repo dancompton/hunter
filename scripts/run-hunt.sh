@@ -1,7 +1,7 @@
 #!/bin/bash
-# run-hunt.sh -- Main entry point for bug bounty scanning
+# run-hunt.sh -- Main entry point for performance review
 #
-# Clones a target repo and launches parallel hunter agents against it.
+# Clones a target repo and launches parallel performance reviewer agents against it.
 #
 # Usage:
 #   ./run-hunt.sh <repo-url> [num_hunters]
@@ -31,7 +31,7 @@ TARGET_DIR="$PROJECT_ROOT/target"
 REPORTS_DIR="$PROJECT_ROOT/reports"
 
 echo "================================================================"
-echo "  Bug Bounty Hunter -- Setup & Launch"
+echo "  Performance Hunter -- Setup & Launch"
 echo "================================================================"
 echo "  Source:   $REPO_SOURCE"
 echo "  Target:   $TARGET_DIR"
@@ -84,6 +84,6 @@ fi
 echo ""
 
 # Step 5: Launch parallel hunters
-echo "Launching $NUM_HUNTERS hunter agents..."
+echo "Launching $NUM_HUNTERS performance reviewer agents..."
 echo ""
 exec bash "$SCRIPT_DIR/run-parallel-hunt.sh" "$NUM_HUNTERS"

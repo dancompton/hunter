@@ -1,23 +1,24 @@
-# Hunter
+# Performance Hunter
 
-Hunter is a source-review harness for running multiple autonomous agents against an authorized local or open-source target repository. This public tree contains only the reusable harness: runner scripts, generic queue templates, and report formats.
+Performance Hunter is a source-review harness for running multiple autonomous agents against an authorized local or open-source target repository. It is tuned for Go services backed by Postgres, with agents looking for source-backed performance bugs, inefficient queries, excessive allocations, concurrency bottlenecks, and practical optimizations.
 
-It intentionally does not include prior findings, walkthroughs, exploit packages, live validation scripts, target checkouts, logs, caches, or generated run state.
+It intentionally does not include prior findings, target checkouts, logs, caches, generated run state, or target-specific benchmark output.
 
 ## Requirements
 
 - Bash
 - Git
+- Go toolchain for Go targets
 - One supported agent CLI:
   - `claude`
   - `codex`
   - `copilot`
-- Optional: Semgrep, language-specific build tools for the target under review
+- Optional: Postgres client tooling, `benchstat`, `pprof`, Semgrep, `staticcheck`, and target-specific build tools
 
 ## Quick Start
 
 ```bash
-# Clone or link a target into ./target and launch 3 reviewers.
+# Clone or link a target into ./target and launch 3 performance reviewers.
 bash scripts/run-hunt.sh https://github.com/org/repo 3
 
 # Check status.
@@ -66,4 +67,4 @@ target/            cloned or linked target repository, ignored by Git
 
 ## Public-Safe Scope
 
-This repository is source-only. It does not contain target-specific reports, old run artifacts, live service validators, or proof packages. Generated artifacts stay ignored so a public publish starts clean.
+This repository is source-only. It does not contain target-specific reports, old run artifacts, live service validators, benchmark results, or proof packages. Generated artifacts stay ignored so a public publish starts clean.

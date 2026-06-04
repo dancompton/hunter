@@ -28,11 +28,10 @@ CHECK_INTERVAL=600  # 10 minutes
 # The hunts that get reset to backlog each run.
 # Recon hunts (00-02) stay completed because the target does not change between runs.
 BOOTSTRAP_HUNTS=(
-    "03-threat-model-and-hunt-generation.md"
-    "04-security-patch-archaeology.md"
-    "05-creative-hunt-generation.md"
+    "03-performance-playbook-and-hunt-generation.md"
+    "04-performance-patch-archaeology.md"
+    "05-optimization-hunt-generation.md"
     "50-mid-pipeline-feedback.md"
-    "90-feedback-amplification.md"
     "99-final-report.md"
 )
 
@@ -100,7 +99,7 @@ reset_to_generators() {
 
     # Adaptive hunts (07+) that already completed STAY in completed. Re-running
     # them just produces rerun-negatives that flood the report corpus. The
-    # generator hunts (04/05/06/50/90/99) above are the only ones that cycle back
+    # generator/coordinator hunts above are the only ones that cycle back
     # to backlog -- they regenerate fresh adaptive hunts per pass using
     # PRIOR_COVERAGE.md. Stub files are pruned so replacement hunts don't block
     # on dead dependencies.
